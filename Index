@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<title>Pedido de amizade</title>
+<meta name="claude:search" content="Brincadeira interativa com um cartão de pedido de amizade ao estilo de uma rede social. O botão “Não” foge do cursor ou do dedo e o botão “Sim” faz explodir fogos de artifício. Funciona no telemóvel e no computador.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f0f2f5;--card:#fff;--text:#1c1e21;--muted:#65676b;--blue:#1877f2;--gray:#e4e6eb;--graytext:#1c1e21;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#18191a;--card:#242526;--text:#e4e6eb;--muted:#b0b3b8;--gray:#3a3b3c;--graytext:#e4e6eb}}
+:root[data-theme="dark"]{--bg:#18191a;--card:#242526;--text:#e4e6eb;--muted:#b0b3b8;--gray:#3a3b3c;--graytext:#e4e6eb}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;align-items:center;justify-content:center}
+.card{background:var(--card);border-radius:16px;box-shadow:0 4px 24px rgba(0,0,0,.15);padding:32px 28px;width:min(360px,90vw);text-align:center}
+.avatar{width:96px;height:96px;border-radius:50%;background:linear-gradient(135deg,#1877f2,#9b59ff);color:#fff;font-size:36px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+h1{font-size:22px;margin:0 0 4px}
+p{margin:0 0 20px;color:var(--muted);font-size:16px}
+.btns{display:flex;gap:12px;justify-content:center;align-items:center}
+button{font:inherit;font-weight:600;font-size:16px;border:0;border-radius:8px;padding:12px 28px;cursor:pointer}
+#yes{background:var(--blue);color:#fff}
+#no{background:var(--gray);color:var(--graytext);z-index:10;touch-action:none}
+#hint{min-height:22px;margin:16px 0 0;font-size:14px}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+.hidden{display:none}
+input{font:inherit;width:100%;box-sizing:border-box;padding:12px;border-radius:8px;border:1px solid var(--gray);background:var(--bg);color:var(--text);text-align:center}
+#enter{background:var(--blue);color:#fff}
+#mail{display:inline-block;margin-top:20px;background:var(--blue);color:#fff;text-decoration:none;font-weight:600;padding:12px 24px;border-radius:8px}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+
+<div class="card" id="login">
+  <div class="avatar">👋</div>
+  <h1>Entrar</h1>
+  <p>Escreve o teu nome para continuar</p>
+  <input id="nome" type="text" placeholder="O teu nome" maxlength="60" autocomplete="name">
+  <div class="btns" style="margin-top:16px"><button id="enter">Entrar</button></div>
+</div>
+
+<div class="card hidden" id="ask">
+  <div class="avatar">DB</div>
+  <h1>David Bittencourt</h1>
+  <p>te enviou um pedido de amizade</p>
+  <div class="btns">
+    <button id="yes">Sim</button>
+    <span id="slot"><button id="no">Não</button></span>
+  </div>
+  <p id="hint"></p>
+</div>
+
+<div class="card hidden" id="done">
+  <div class="avatar">🎉</div>
+  <h1>Amizade aceite!</h1>
+  <p id="doneTxt" style="margin:0">Agora são oficialmente amigos.</p>
+  <a id="mail" href="#" target="_blank" rel="noopener">✉️ Enviar confirmação por e-mail</a>
+</div>
+
+<script>
+const yes=document.getElementById('yes'),no=document.getElementById('no'),slot=document.getElementById('slot'),hint=document.getElementById('hint');
+const msgs=['Tens a certeza? 😏','Quase! 😂','Hmm, esse botão está com pressa…','Não vale tentar o Não! 🙈','Que tal clicar no Sim? 😇','Ele escapou outra vez! 🏃'];
+let moved=false,n=0,nome='';
+const DESTINO='acct.test1@hotmail.com';
+const nomeIn=document.getElementById('nome');
+function entrar(){
+  const v=nomeIn.value.trim();
+  if(!v){nomeIn.focus();return;}
+  nome=v;
+  document.getElementById('login').classList.add('hidden');
+  document.getElementById('ask').classList.remove('hidden');
+}
+document.getElementById('enter').addEventListener('click',entrar);
+nomeIn.addEventListener('keydown',e=>{if(e.key==='Enter')entrar();});
+
+function dodge(px,py){
+  if(!moved){const r=no.getBoundingClientRect();slot.style.display='inline-block';slot.style.width=r.width+'px';slot.style.height=r.height+'px';moved=true;}
+  const w=no.offsetWidth,h=no.offsetHeight,m=12;
+  let x,y,t=0;
+  do{x=m+Math.random()*(innerWidth-w-2*m);y=m+Math.random()*(innerHeight-h-2*m);t++;}
+  while(t<40&&Math.hypot(x+w/2-px,y+h/2-py)<170);
+  no.style.position='fixed';no.style.left=x+'px';no.style.top=y+'px';
+  hint.textContent=msgs[n++%msgs.length];
+}
+function centerOf(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2];}
+
+no.addEventListener('pointerenter',e=>dodge(e.clientX,e.clientY));
+no.addEventListener('pointerdown',e=>{e.preventDefault();dodge(e.clientX,e.clientY);});
+no.addEventListener('touchstart',e=>{e.preventDefault();const t=e.touches[0];dodge(t.clientX,t.clientY);},{passive:false});
+no.addEventListener('focus',()=>{const[c,d]=centerOf(yes);dodge(c,d);});
+no.addEventListener('click',e=>e.preventDefault());
+document.addEventListener('pointermove',e=>{
+  if(!moved)return;
+  const[cx,cy]=centerOf(no);
+  if(Math.hypot(e.clientX-cx,e.clientY-cy)<90)dodge(e.clientX,e.clientY);
+});
+
+/* Fogos de artifício */
+const cv=document.getElementById('fx'),ctx=cv.getContext('2d');
+let parts=[];
+function resize(){const d=devicePixelRatio||1;cv.width=innerWidth*d;cv.height=innerHeight*d;ctx.setTransform(d,0,0,d,0,0);}
+addEventListener('resize',resize);resize();
+function burst(x,y){
+  const hue=Math.random()*360;
+  for(let i=0;i<80;i++){
+    const a=Math.random()*Math.PI*2,s=1+Math.random()*5.5;
+    parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,hue:hue+Math.random()*40});
+  }
+}
+function loop(){
+  ctx.globalCompositeOperation='destination-out';
+  ctx.fillStyle='rgba(0,0,0,0.18)';
+  ctx.fillRect(0,0,innerWidth,innerHeight);
+  ctx.globalCompositeOperation='source-over';
+  parts=parts.filter(p=>p.life>0.02);
+  for(const p of parts){
+    p.x+=p.vx;p.y+=p.vy;p.vx*=0.98;p.vy=p.vy*0.98+0.06;p.life*=0.975;
+    ctx.fillStyle='hsla('+p.hue+',100%,60%,'+p.life+')';
+    ctx.beginPath();ctx.arc(p.x,p.y,2.4,0,Math.PI*2);ctx.fill();
+  }
+  requestAnimationFrame(loop);
+}
+loop();
+
+yes.addEventListener('click',()=>{
+  document.getElementById('doneTxt').textContent=nome+', agora são oficialmente amigos.';
+  document.getElementById('mail').href='mailto:'+DESTINO+'?subject='+encodeURIComponent('Pedido de amizade aceite')+'&body='+encodeURIComponent(nome+' aceitou o teu pedido de amizade! 🎉');
+  document.getElementById('ask').classList.add('hidden');
+  no.classList.add('hidden');
+  document.getElementById('done').classList.remove('hidden');
+  for(let i=0;i<5;i++)setTimeout(()=>burst(innerWidth*(0.15+Math.random()*0.7),innerHeight*(0.15+Math.random()*0.5)),i*200);
+  setInterval(()=>burst(innerWidth*(0.1+Math.random()*0.8),innerHeight*(0.1+Math.random()*0.55)),450);
+});
+</script>
+</body>
+</html>
